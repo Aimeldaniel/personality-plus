@@ -68,7 +68,7 @@ input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
 .hidden{display:none!important}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .photo-row{display:flex;align-items:center;gap:14px}
-.photo-prev{width:72px;height:72px;border-radius:36px;background:#E9EBF0 center/cover no-repeat;border:2px solid #fff;box-shadow:0 0 0 1px #C9CED8;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.photo-prev{width:72px;height:90px;border-radius:12px;background:#E9EBF0 center/cover no-repeat;border:2px solid #fff;box-shadow:0 0 0 1px #C9CED8;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .photo-prev.has svg{display:none}
 .photo-btn{height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--navy);display:flex;align-items:center;font-size:15px;font-weight:700;cursor:pointer;background:#fff}
 #foto:focus-visible + .photo-btn,.photo-btn:focus-within{outline:2px solid var(--navy)}
@@ -215,14 +215,66 @@ function uuid(){
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
 }
-// Kecilkan gambar ke 640px JPEG supaya cepat dimuat naik
+// ---- Auto-crop muka (diproses dalam peranti peserta; gambar asal tidak dihantar ke mana-mana) ----
+var FACE_LIB = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
+var FACE_MODEL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+var OUT_W = 480, OUT_H = 600;          // nisbah 4:5, sama dengan kotak di papan pemuka
+var FACE_W = 0.50, FACE_Y = 0.44;      // lebar muka = 50% kotak; pusat muka pada 44% dari atas
+var faceReady = null;
+function loadFace(){
+  if (faceReady) return faceReady;
+  faceReady = new Promise(function(res, rej){
+    var s = document.createElement('script'); s.src = FACE_LIB; s.async = true;
+    s.onload = function(){
+      try { window.faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL).then(res, rej); } catch(e){ rej(e); }
+    };
+    s.onerror = rej; document.head.appendChild(s);
+  });
+  faceReady.catch(function(){});
+  return faceReady;
+}
+function withTimeout(p, ms){ return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, ms); })]); }
+function detectFace(canvas){
+  return withTimeout(loadFace(), 15000).then(function(){
+    var o = new window.faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 });
+    return window.faceapi.detectAllFaces(canvas, o);
+  }).then(function(list){
+    if (!list || !list.length) return null;
+    list.sort(function(a, b){ return b.box.width * b.box.height - a.box.width * a.box.height; });
+    return list[0].box;
+  }).catch(function(){ return null; });
+}
+// Kira kawasan potongan 4:5 di sekeliling muka (atau bahagian atas tengah jika tiada muka)
+function cropRect(W, H, box){
+  var ratio = OUT_W / OUT_H, cw, ch, cx, cy;
+  if (box){
+    cw = box.width / FACE_W; ch = cw / ratio;
+    cx = box.x + box.width / 2; cy = box.y + box.height / 2;
+  } else {
+    cw = Math.min(W, H * ratio); ch = cw / ratio; cx = W / 2; cy = ch * FACE_Y + (H - ch) * 0.2;
+  }
+  if (cw > W){ cw = W; ch = cw / ratio; }
+  if (ch > H){ ch = H; cw = ch * ratio; }
+  var x = Math.min(Math.max(cx - cw / 2, 0), W - cw);
+  var y = Math.min(Math.max(cy - ch * FACE_Y, 0), H - ch);
+  return { x: x, y: y, w: cw, h: ch };
+}
 function shrink(file, cb){
   var img = new Image(), url = URL.createObjectURL(file);
   img.onload = function(){
-    var max = 640, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max/Math.max(w,h));
-    var c = document.createElement('canvas'); c.width = Math.round(w*k); c.height = Math.round(h*k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg', 0.82));
+    URL.revokeObjectURL(url);
+    // salinan kecil untuk pengesanan muka
+    var k = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+    var src = document.createElement('canvas');
+    src.width = Math.round(img.naturalWidth * k); src.height = Math.round(img.naturalHeight * k);
+    src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
+    detectFace(src).then(function(box){
+      var r = cropRect(src.width, src.height, box);
+      var out = document.createElement('canvas'); out.width = OUT_W; out.height = OUT_H;
+      var g = out.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, OUT_W, OUT_H);
+      cb(out.toDataURL('image/jpeg', 0.85), !!box);
+    });
   };
   img.onerror = function(){ URL.revokeObjectURL(url); cb(null); };
   img.src = url;
@@ -241,13 +293,17 @@ function show(id){ ['s-start','s-q','s-res'].forEach(function(s){ $(s).classList
 // MULA
 $('nama').value = st.name || '';
 showPhoto();
+if (!st.done) loadFace(); // muat pengesan muka awal-awal di latar belakang
 $('foto').onchange = function(){
   var f = this.files && this.files[0]; if(!f) return;
-  $('foto-lbl').textContent = 'Memproses…';
-  shrink(f, function(d){
+  $('foto-lbl').textContent = 'Mencari muka…'; $('btn-start').disabled = true;
+  shrink(f, function(d, found){
+    $('btn-start').disabled = false;
     if(!d){ $('start-err').textContent = 'Gambar tidak dapat dibaca. Cuba gambar lain.'; $('foto-lbl').textContent = 'Ambil / pilih gambar'; return; }
-    st.photo = d; st.photoPath = null; save(); showPhoto(); $('start-err').textContent = '';
+    st.photo = d; st.photoPath = null; save(); showPhoto();
+    $('start-err').textContent = found ? '' : 'Muka tidak dikesan. Gambar tetap diterima, tetapi gambar wajah yang lebih dekat lebih baik.';
   });
+  this.value = '';
 };
 $('btn-start').textContent = (st.picks.some(function(p){return p!==null;}) && !st.done) ? 'Sambung' : 'Mula';
 $('btn-start').onclick = function(){
