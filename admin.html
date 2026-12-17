@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 :root{--navy:#1B2A4A;--gold:#E9CF8C;--bg:#FBF6F0;--line:#E8E1D8;--muted:#5A6478;
   --s:#C46A1C;--c:#A93226;--m:#2E5C9A;--p:#2F7D5B}
@@ -147,6 +148,7 @@ details summary{cursor:pointer;font-weight:600}
     <div class="hdr-r">
       <span id="updated" class="updated"></span>
       <button id="btn-refresh" class="btn ghost sm">Muat semula</button>
+      <button id="btn-zip" class="btn ghost sm">Muat turun semua gambar</button>
       <button id="btn-xlsx" class="btn sm" style="background:var(--gold);color:#3A2A00">Export Excel</button>
       <button id="btn-logout" class="btn ghost sm">Log keluar</button>
     </div>
@@ -218,7 +220,7 @@ details summary{cursor:pointer;font-weight:600}
       <details><summary>Lihat 40 jawapan</summary><div id="d-ans" class="ans"></div></details>
     </div>
   </div>
-  <div class="md-f"><button id="d-close" class="btn ghost sm">Tutup</button></div>
+  <div class="md-f"><button id="d-dl" class="btn ghost sm">Muat turun gambar</button><button id="d-close" class="btn ghost sm">Tutup</button></div>
 </dialog>
 
 <script>
@@ -407,6 +409,59 @@ function openDetail(r){
   $('dlg').showModal();
 }
 $('d-close').onclick = function(){ $('dlg').close(); };
+
+// MUAT TURUN GAMBAR
+function fileName(r, used){
+  var base = r.full_name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ._-]+/g, '').replace(/\s+/g, ' ').trim() || 'peserta';
+  var n = base, i = 2;
+  while (used[n.toLowerCase()]) n = base + ' (' + (i++) + ')';
+  used[n.toLowerCase()] = 1;
+  return n + '.jpg';
+}
+function saveBlob(blob, name){
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+}
+function photoBlob(path){
+  // muat turun terus dari storan (tidak bergantung pada URL yang mungkin tamat tempoh)
+  return sb.storage.from('photos').download(path).then(function(r){ if (r.error) throw r.error; return r.data; });
+}
+var current = null;
+var _open = openDetail;
+openDetail = function(r){ current = r; $('d-dl').disabled = !r.photo_path; _open(r); };
+$('d-dl').onclick = function(){
+  if (!current || !current.photo_path) return;
+  var b = $('d-dl'); b.disabled = true; b.textContent = 'Memuat turun…';
+  photoBlob(current.photo_path).then(function(blob){ saveBlob(blob, fileName(current, {})); })
+    .catch(function(){ alertMsg('Gambar tidak dapat dimuat turun.'); })
+    .then(function(){ b.disabled = false; b.textContent = 'Muat turun gambar'; });
+};
+function alertMsg(m){ $('updated').textContent = m; }
+$('btn-zip').onclick = function(){
+  var list = data.filter(function(r){ return r.photo_path; });
+  if (!list.length){ alertMsg('Belum ada gambar untuk dimuat turun.'); return; }
+  var b = $('btn-zip'); b.disabled = true;
+  var zip = new JSZip(), used = {}, done = 0, fail = [];
+  var names = list.map(function(r){ return fileName(r, used); });
+  var i = 0;
+  function next(){
+    if (i >= list.length) return Promise.resolve();
+    var k = i++;
+    return photoBlob(list[k].photo_path).then(function(blob){ zip.file(names[k], blob); })
+      .catch(function(){ fail.push(list[k].full_name); })
+      .then(function(){ done++; b.textContent = 'Memuat turun ' + done + '/' + list.length + '…'; return next(); });
+  }
+  // 4 muat turun serentak
+  Promise.all([next(), next(), next(), next()]).then(function(){
+    b.textContent = 'Memampatkan…';
+    return zip.generateAsync({ type: 'blob' });
+  }).then(function(blob){
+    saveBlob(blob, 'Gambar-Personality-Plus-' + new Date().toISOString().slice(0,10) + '.zip');
+    alertMsg(fail.length ? (list.length - fail.length) + ' gambar dimuat turun; gagal: ' + fail.join(', ') : list.length + ' gambar dimuat turun.');
+  }).catch(function(){ alertMsg('Muat turun gagal. Cuba lagi.'); })
+  .then(function(){ b.disabled = false; b.textContent = 'Muat turun semua gambar'; });
+};
 $('dlg').addEventListener('click', function(e){ if (e.target === this) this.close(); });
 
 // EXCEL
