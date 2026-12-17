@@ -66,6 +66,12 @@ input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
 .status{font-size:13px;line-height:1.5;padding:12px 14px;border-radius:12px}
 .status.ok{background:#E2F0E8;color:#1F5A3C}.status.wait{background:#EEF0F4;color:#3A4459}.status.bad{background:#F8E1DB;color:#8A2E14}
 .hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.photo-row{display:flex;align-items:center;gap:14px}
+.photo-prev{width:72px;height:72px;border-radius:36px;background:#E9EBF0 center/cover no-repeat;border:2px solid #fff;box-shadow:0 0 0 1px #C9CED8;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.photo-prev.has svg{display:none}
+.photo-btn{height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--navy);display:flex;align-items:center;font-size:15px;font-weight:700;cursor:pointer;background:#fff}
+#foto:focus-visible + .photo-btn,.photo-btn:focus-within{outline:2px solid var(--navy)}
 </style>
 </head>
 <body>
@@ -83,13 +89,22 @@ input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
       <label for="nama">Nama penuh</label>
       <input id="nama" type="text" autocomplete="name" maxlength="150" placeholder="cth. Siti Aminah binti Ahmad">
     </div>
+    <div class="field">
+      <label for="foto">Gambar anda</label>
+      <div class="photo-row">
+        <div id="foto-prev" class="photo-prev" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A93A6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></div>
+        <label for="foto" class="photo-btn" id="foto-lbl">Ambil / pilih gambar</label>
+        <input id="foto" type="file" accept="image/*" capture="user" class="sr">
+      </div>
+      <small style="font-size:12px;color:var(--muted);line-height:1.4">Gambar wajah yang jelas. Hanya fasilitator boleh melihatnya.</small>
+    </div>
     <div class="card">
       <h2>Cara menjawab</h2>
       <div class="step"><b class="n">1</b><div>Setiap skrin ada 4 perkataan. Pilih <b>satu</b> yang paling menggambarkan diri anda.</div></div>
       <div class="step"><b class="n">2</b><div>Terdapat 2 bahagian: <b>Bahagian A</b> dan <b>Bahagian B</b>, 20 soalan setiap satu.</div></div>
       <div class="step"><b class="n">3</b><div>Jawab ikut naluri pertama. Tiada jawapan betul atau salah.</div></div>
     </div>
-    <label class="consent"><input id="setuju" type="checkbox"><span>Saya bersetuju nama dan jawapan saya disimpan untuk tujuan program retreat ini sahaja.</span></label>
+    <label class="consent"><input id="setuju" type="checkbox"><span>Saya bersetuju nama, gambar dan jawapan saya disimpan untuk tujuan program retreat ini sahaja.</span></label>
     <div id="start-err" class="err" role="alert"></div>
   </div>
   <div class="foot"><button id="btn-start" class="btn">Mula</button></div>
@@ -137,8 +152,9 @@ input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
 (function(){
 'use strict';
 var SUPABASE_URL = 'https://mxeeypqyjmdkbggycfjz.supabase.co';
-var SUPABASE_KEY = 'sb_publishable_LfqtPZkjMk7ZNomfJc7i8Q_aDxe_qrr';
-var STORE = 'pp-jpa-v1';
+// Kunci awam (anon) — selamat didedahkan; akses dikawal oleh RLS
+var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14ZWV5cHF5am1ka2JnZ3ljZmp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0NTI5OTgsImV4cCI6MjExMzAyODk5OH0.pAS9Uqac7cGEZB6AoT6neDdStMyVl4X8-mKWF9MaeJQ';
+var STORE = 'pp-jpa-v2';
 
 // Setiap baris: [Sanguine, Choleric, Melancholy, Phlegmatic]
 var ROWS = [
@@ -193,7 +209,27 @@ var TYPES = [
 var st = load() || fresh();
 function fresh(){
   var order = ROWS.map(function(){ return shuffle([0,1,2,3]); });
-  return {name:'', i:0, picks:new Array(40).fill(null), order:order, done:false, saved:false};
+  return {name:'', photo:null, photoPath:null, i:0, picks:new Array(40).fill(null), order:order, done:false, saved:false};
+}
+function uuid(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
+}
+// Kecilkan gambar ke 640px JPEG supaya cepat dimuat naik
+function shrink(file, cb){
+  var img = new Image(), url = URL.createObjectURL(file);
+  img.onload = function(){
+    var max = 640, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, max/Math.max(w,h));
+    var c = document.createElement('canvas'); c.width = Math.round(w*k); c.height = Math.round(h*k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg', 0.82));
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); cb(null); };
+  img.src = url;
+}
+function showPhoto(){
+  var p = $('foto-prev');
+  if (st.photo){ p.style.backgroundImage = 'url(' + st.photo + ')'; p.classList.add('has'); $('foto-lbl').textContent = 'Tukar gambar'; }
 }
 function shuffle(a){ for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
 function load(){ try{ var s=JSON.parse(localStorage.getItem(STORE)); if(s&&s.picks&&s.picks.length===40&&s.order&&s.order.length===40) return s; }catch(e){} return null; }
@@ -204,10 +240,20 @@ function show(id){ ['s-start','s-q','s-res'].forEach(function(s){ $(s).classList
 
 // MULA
 $('nama').value = st.name || '';
+showPhoto();
+$('foto').onchange = function(){
+  var f = this.files && this.files[0]; if(!f) return;
+  $('foto-lbl').textContent = 'Memproses…';
+  shrink(f, function(d){
+    if(!d){ $('start-err').textContent = 'Gambar tidak dapat dibaca. Cuba gambar lain.'; $('foto-lbl').textContent = 'Ambil / pilih gambar'; return; }
+    st.photo = d; st.photoPath = null; save(); showPhoto(); $('start-err').textContent = '';
+  });
+};
 $('btn-start').textContent = (st.picks.some(function(p){return p!==null;}) && !st.done) ? 'Sambung' : 'Mula';
 $('btn-start').onclick = function(){
   var n = $('nama').value.trim().replace(/\s+/g,' ');
   if(n.length < 2){ $('start-err').textContent = 'Sila isi nama penuh anda.'; $('nama').focus(); return; }
+  if(!st.photo){ $('start-err').textContent = 'Sila ambil atau pilih gambar anda.'; return; }
   if(!$('setuju').checked){ $('start-err').textContent = 'Sila tandakan persetujuan sebelum mula.'; return; }
   $('start-err').textContent = '';
   st.name = n; save(); renderQ(); show('s-q');
@@ -294,10 +340,22 @@ function submit(){
     b_sanguine:s.b[0], b_choleric:s.b[1], b_melancholy:s.b[2], b_phlegmatic:s.b[3],
     answers: st.picks.map(function(t,i){ return ROWS[i][t]; })
   };
-  fetch(SUPABASE_URL + '/rest/v1/responses', {
-    method:'POST',
-    headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
-    body: JSON.stringify(body)
+  var auth = {'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY};
+  var up = st.photoPath ? Promise.resolve() : (function(){
+    var name = uuid() + '.jpg';
+    return fetch(st.photo).then(function(r){ return r.blob(); }).then(function(blob){
+      return fetch(SUPABASE_URL + '/storage/v1/object/photos/' + name, {
+        method:'POST', headers:Object.assign({'Content-Type':'image/jpeg','x-upsert':'false'}, auth), body: blob
+      });
+    }).then(function(r){ if(!r.ok) throw new Error('foto HTTP '+r.status); st.photoPath = name; save(); });
+  })();
+  up.then(function(){
+    body.photo_path = st.photoPath;
+    return fetch(SUPABASE_URL + '/rest/v1/responses', {
+      method:'POST',
+      headers:Object.assign({'Content-Type':'application/json','Prefer':'return=minimal'}, auth),
+      body: JSON.stringify(body)
+    });
   }).then(function(r){
     if(!r.ok) throw new Error('HTTP '+r.status);
     st.saved = true; save();
@@ -310,7 +368,7 @@ function submit(){
 $('btn-retry').onclick = submit;
 $('btn-restart').onclick = function(){
   if(!st.saved && !confirmLeave()) return;
-  var n = st.name; st = fresh(); st.name = n; save();
+  var n = st.name, ph = st.photo; st = fresh(); st.name = n; st.photo = ph; save();
   $('btn-start').textContent = 'Mula'; $('setuju').checked = false; show('s-start');
 };
 function confirmLeave(){ return window.confirm('Jawapan belum dihantar. Mula semula juga?'); }
