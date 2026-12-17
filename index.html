@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personality Plus · Retreat JPA</title>
+<meta name="theme-color" content="#1B2A4A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--navy:#1B2A4A;--gold:#E9CF8C;--bg:#F6F4EE;--line:#E4E1D8;--muted:#5A6478}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--navy);font-family:'Plus Jakarta Sans',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.hero{background:var(--navy);color:#fff;padding:48px 24px 28px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--gold)}
+h1{margin:0;font-size:30px;line-height:1.18;font-weight:800}
+.hero p{margin:0;font-size:15px;line-height:1.5;color:#D5DBE6}
+.body{padding:24px 20px;display:flex;flex-direction:column;gap:16px;flex:1}
+label{font-size:13px;font-weight:600}
+.field{display:flex;flex-direction:column;gap:6px}
+input[type=text]{height:50px;border:1px solid #C9CED8;border-radius:12px;padding:0 14px;font:inherit;font-size:16px;background:#fff;color:var(--navy)}
+input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:15px}
+.step{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45}
+.step b.n{flex-shrink:0;width:26px;height:26px;border-radius:13px;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:13px}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;color:#3A4459}
+.consent input{width:22px;height:22px;margin:0;flex-shrink:0;accent-color:var(--navy)}
+.foot{padding:0 20px 32px;padding-bottom:max(32px,env(safe-area-inset-bottom));display:flex;gap:12px}
+.btn{flex:1;height:56px;border-radius:14px;border:none;background:var(--navy);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.btn:disabled{background:#DCDFE5;color:#4A5468;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1px solid var(--navy);color:var(--navy)}
+.err{color:#9B2C1C;font-size:13px;min-height:1em}
+.top{padding:40px 20px 12px;display:flex;flex-direction:column;gap:14px}
+.bar-row{display:flex;align-items:center;justify-content:space-between}
+.icon-btn{width:44px;height:44px;border-radius:22px;border:1px solid #C9CED8;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-btn:disabled{opacity:.35;cursor:default}
+.pill{font-size:13px;font-weight:700;padding:6px 12px;border-radius:20px}
+.pill.a{background:#F3E6C4;color:#6B4E0E}.pill.b{background:#DCE5F2;color:#1F3F6E}
+.count{font-size:14px;font-weight:700;width:52px;text-align:right}
+.track{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.fill{height:8px;border-radius:4px;background:var(--navy);transition:width .25s}
+.qhead{padding:8px 20px 0;display:flex;flex-direction:column;gap:6px}
+.qhead small{font-size:13px;font-weight:600;color:var(--muted)}
+.qhead h1{font-size:23px;line-height:1.28}
+.opts{padding:22px 20px 0;display:flex;flex-direction:column;gap:12px;flex:1}
+.opt{min-height:70px;border-radius:16px;border:1px solid #D6D9E0;background:#fff;color:var(--navy);display:flex;align-items:center;gap:14px;padding:12px 18px;font:inherit;cursor:pointer;text-align:left;transition:background .12s,border-color .12s}
+.opt .r{flex-shrink:0;width:24px;height:24px;border-radius:12px;border:2px solid #A9B0BE;display:flex;align-items:center;justify-content:center}
+.opt .r::after{content:"";width:12px;height:12px;border-radius:6px;background:transparent}
+.opt i{font-size:19px;font-weight:700}
+.opt[aria-pressed=true]{background:var(--navy);border:2px solid var(--navy);color:#fff}
+.opt[aria-pressed=true] .r{border-color:var(--gold)}
+.opt[aria-pressed=true] .r::after{background:var(--gold)}
+.hint{margin:4px 0 0;font-size:13px;color:var(--muted);text-align:center}
+.part{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.part-h{display:flex;justify-content:space-between;align-items:center}
+.part-h span{font-size:12px;color:var(--muted)}
+.res{display:flex;align-items:center;gap:14px}
+.score{flex-shrink:0;width:42px;height:42px;border-radius:21px;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800}
+.res-b{flex:1;display:flex;flex-direction:column;gap:6px}
+.res-t{display:flex;justify-content:space-between;align-items:baseline;font-size:15px}
+.res-t span{font-size:12px;color:var(--muted)}
+.mini{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.mini div{height:8px;border-radius:4px}
+.status{font-size:13px;line-height:1.5;padding:12px 14px;border-radius:12px}
+.status.ok{background:#E2F0E8;color:#1F5A3C}.status.wait{background:#EEF0F4;color:#3A4459}.status.bad{background:#F8E1DB;color:#8A2E14}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- MULA -->
+<section id="s-start" class="app" style="min-height:auto;flex:1">
+  <div class="hero">
+    <div class="eyebrow">RETREAT JPA</div>
+    <h1>Personality Plus</h1>
+    <p>Kenali <i>temperament</i> anda melalui 40 soalan ringkas. Lebih kurang 10 minit.</p>
+  </div>
+  <div class="body">
+    <div class="field">
+      <label for="nama">Nama penuh</label>
+      <input id="nama" type="text" autocomplete="name" maxlength="150" placeholder="cth. Siti Aminah binti Ahmad">
+    </div>
+    <div class="card">
+      <h2>Cara menjawab</h2>
+      <div class="step"><b class="n">1</b><div>Setiap skrin ada 4 perkataan. Pilih <b>satu</b> yang paling menggambarkan diri anda.</div></div>
+      <div class="step"><b class="n">2</b><div>Terdapat 2 bahagian: <b>Bahagian A</b> dan <b>Bahagian B</b>, 20 soalan setiap satu.</div></div>
+      <div class="step"><b class="n">3</b><div>Jawab ikut naluri pertama. Tiada jawapan betul atau salah.</div></div>
+    </div>
+    <label class="consent"><input id="setuju" type="checkbox"><span>Saya bersetuju nama dan jawapan saya disimpan untuk tujuan program retreat ini sahaja.</span></label>
+    <div id="start-err" class="err" role="alert"></div>
+  </div>
+  <div class="foot"><button id="btn-start" class="btn">Mula</button></div>
+</section>
+
+<!-- SOALAN -->
+<section id="s-q" class="hidden" style="flex:1;display:flex;flex-direction:column">
+  <div class="top">
+    <div class="bar-row">
+      <button id="btn-back" class="icon-btn" aria-label="Soalan sebelumnya"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div id="q-part" class="pill a">Bahagian A</div>
+      <div id="q-count" class="count">1/40</div>
+    </div>
+    <div class="track"><div id="q-fill" class="fill" style="width:0"></div></div>
+  </div>
+  <div class="qhead">
+    <small id="q-num">Soalan 1</small>
+    <h1>Yang mana paling menggambarkan diri anda?</h1>
+  </div>
+  <div id="q-opts" class="opts" role="group" aria-label="Pilihan jawapan"></div>
+  <p class="hint" style="padding:0 20px 12px">Pilih satu sahaja. Ketik pilihan lain untuk tukar.</p>
+  <div class="foot"><button id="btn-next" class="btn" disabled>Seterusnya</button></div>
+</section>
+
+<!-- KEPUTUSAN -->
+<section id="s-res" class="hidden" style="flex:1;display:flex;flex-direction:column">
+  <div class="hero">
+    <div class="eyebrow">KEPUTUSAN ANDA</div>
+    <h1>Profil <i>Temperament</i></h1>
+    <p id="res-name">Dua skor tertinggi bagi setiap bahagian.</p>
+  </div>
+  <div class="body">
+    <div id="res-parts" style="display:flex;flex-direction:column;gap:16px"></div>
+    <div id="save-status" class="status wait" role="status">Menyimpan jawapan…</div>
+    <p style="margin:0;font-size:13px;line-height:1.5;color:var(--muted)">Fasilitator akan menerangkan maksud setiap bahagian semasa sesi.</p>
+  </div>
+  <div class="foot">
+    <button id="btn-retry" class="btn hidden">Cuba hantar semula</button>
+    <button id="btn-restart" class="btn ghost">Jawab semula</button>
+  </div>
+</section>
+
+</div>
+<script>
+(function(){
+'use strict';
+var SUPABASE_URL = 'https://mxeeypqyjmdkbggycfjz.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_LfqtPZkjMk7ZNomfJc7i8Q_aDxe_qrr';
+var STORE = 'pp-jpa-v1';
+
+// Setiap baris: [Sanguine, Choleric, Melancholy, Phlegmatic]
+var ROWS = [
+ ['Animated','Adventurous','Analytical','Adaptable'],
+ ['Playful','Persuasive','Persistent','Peaceful'],
+ ['Sociable','Strong-willed','Self-sacrificing','Submissive'],
+ ['Convincing','Competitive','Considerate','Controlled'],
+ ['Refreshing','Resourceful','Respectful','Reserved'],
+ ['Spirited','Self-reliant','Sensitive','Satisfied'],
+ ['Promoter','Positive','Planner','Patient'],
+ ['Spontaneous','Sure','Scheduled','Shy'],
+ ['Optimistic','Outspoken','Orderly','Obliging'],
+ ['Funny','Forceful','Faithful','Friendly'],
+ ['Delightful','Daring','Detailed','Diplomatic'],
+ ['Cheerful','Confident','Cultured','Consistent'],
+ ['Inspiring','Independent','Idealistic','Inoffensive'],
+ ['Demonstrative','Decisive','Deep','Dry humor'],
+ ['Mixes easily','Mover','Musical','Mediator'],
+ ['Talker','Tenacious','Thoughtful','Tolerant'],
+ ['Lively','Leader','Loyal','Listener'],
+ ['Cute','Chief','Chartmaker','Contented'],
+ ['Popular','Productive','Perfectionist','Pleasant'],
+ ['Bouncy','Bold','Behaved','Balanced'],
+ ['Brassy','Bossy','Bashful','Blank'],
+ ['Undisciplined','Unsympathetic','Unforgiving','Unenthusiastic'],
+ ['Repetitious','Resistant','Resentful','Reticent'],
+ ['Forgetful','Frank','Fussy','Fearful'],
+ ['Interrupts','Impatient','Insecure','Indecisive'],
+ ['Unpredictable','Unaffectionate','Unpopular','Uninvolved'],
+ ['Haphazard','Headstrong','Hard to please','Hesitant'],
+ ['Permissive','Proud','Pessimistic','Plain'],
+ ['Angered easily','Argumentative','Alienated','Aimless'],
+ ['Naïve','Nervy','Negative attitude','Nonchalant'],
+ ['Wants credit','Workaholic','Withdrawn','Worrier'],
+ ['Talkative','Tactless','Too sensitive','Timid'],
+ ['Disorganized','Domineering','Depressed','Doubtful'],
+ ['Inconsistent','Intolerant','Introvert','Indifferent'],
+ ['Messy','Manipulative','Moody','Mumbles'],
+ ['Show-off','Stubborn','Skeptical','Slow'],
+ ['Loud','Lord over others','Loner','Lazy'],
+ ['Scatterbrained','Short-tempered','Suspicious','Sluggish'],
+ ['Restless','Rash','Revengeful','Reluctant'],
+ ['Changeable','Crafty','Critical','Compromising']
+];
+var TYPES = [
+ {key:'sanguine',name:'Popular Sanguine',color:'#C46A1C'},
+ {key:'choleric',name:'Powerful Choleric',color:'#A93226'},
+ {key:'melancholy',name:'Perfect Melancholy',color:'#2E5C9A'},
+ {key:'phlegmatic',name:'Peaceful Phlegmatic',color:'#2F7D5B'}
+];
+
+var st = load() || fresh();
+function fresh(){
+  var order = ROWS.map(function(){ return shuffle([0,1,2,3]); });
+  return {name:'', i:0, picks:new Array(40).fill(null), order:order, done:false, saved:false};
+}
+function shuffle(a){ for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+function load(){ try{ var s=JSON.parse(localStorage.getItem(STORE)); if(s&&s.picks&&s.picks.length===40&&s.order&&s.order.length===40) return s; }catch(e){} return null; }
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(st)); }catch(e){} }
+
+var $ = function(id){ return document.getElementById(id); };
+function show(id){ ['s-start','s-q','s-res'].forEach(function(s){ $(s).classList.toggle('hidden', s!==id); }); window.scrollTo(0,0); }
+
+// MULA
+$('nama').value = st.name || '';
+$('btn-start').textContent = (st.picks.some(function(p){return p!==null;}) && !st.done) ? 'Sambung' : 'Mula';
+$('btn-start').onclick = function(){
+  var n = $('nama').value.trim().replace(/\s+/g,' ');
+  if(n.length < 2){ $('start-err').textContent = 'Sila isi nama penuh anda.'; $('nama').focus(); return; }
+  if(!$('setuju').checked){ $('start-err').textContent = 'Sila tandakan persetujuan sebelum mula.'; return; }
+  $('start-err').textContent = '';
+  st.name = n; save(); renderQ(); show('s-q');
+};
+
+// SOALAN
+function renderQ(){
+  var i = st.i, partB = i >= 20;
+  $('q-part').textContent = partB ? 'Bahagian B' : 'Bahagian A';
+  $('q-part').className = 'pill ' + (partB ? 'b' : 'a');
+  $('q-count').textContent = (i+1) + '/40';
+  $('q-num').textContent = 'Soalan ' + (i+1);
+  $('q-fill').style.width = ((i+1)/40*100) + '%';
+  $('btn-back').disabled = i === 0;
+  var box = $('q-opts'); box.innerHTML = '';
+  st.order[i].forEach(function(t){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt';
+    b.setAttribute('aria-pressed', String(st.picks[i] === t));
+    var r = document.createElement('span'); r.className = 'r'; r.setAttribute('aria-hidden','true');
+    var w = document.createElement('i'); w.textContent = ROWS[i][t];
+    b.appendChild(r); b.appendChild(w);
+    b.onclick = function(){ st.picks[i] = t; save(); renderQ(); };
+    box.appendChild(b);
+  });
+  $('btn-next').disabled = st.picks[i] === null;
+  $('btn-next').textContent = i === 39 ? 'Lihat keputusan' : 'Seterusnya';
+}
+$('btn-next').onclick = function(){
+  if(st.picks[st.i] === null) return;
+  if(st.i < 39){ st.i++; save(); renderQ(); window.scrollTo(0,0); }
+  else { st.done = true; save(); renderRes(); show('s-res'); submit(); }
+};
+$('btn-back').onclick = function(){ if(st.i > 0){ st.i--; save(); renderQ(); } };
+
+// KEPUTUSAN
+function scores(){
+  var a=[0,0,0,0], b=[0,0,0,0];
+  st.picks.forEach(function(t,i){ (i<20?a:b)[t]++; });
+  return {a:a,b:b};
+}
+// Dua tertinggi; jika seri di tempat kedua (atau pertama), semua yang seri dipaparkan
+function top2(arr){
+  var idx = [0,1,2,3].sort(function(x,y){ return arr[y]-arr[x]; });
+  var cutoff = arr[idx[1]];
+  return idx.filter(function(k){ return arr[k] >= cutoff && arr[k] > 0; });
+}
+function renderRes(){
+  var s = scores();
+  $('res-name').textContent = st.name + ' · dua skor tertinggi bagi setiap bahagian.';
+  var box = $('res-parts'); box.innerHTML = '';
+  [['Bahagian A','a',s.a],['Bahagian B','b',s.b]].forEach(function(p){
+    var card = document.createElement('div'); card.className = 'part';
+    var h = document.createElement('div'); h.className = 'part-h';
+    var pill = document.createElement('div'); pill.className = 'pill ' + p[1]; pill.textContent = p[0];
+    var of = document.createElement('span'); of.textContent = 'daripada 20';
+    h.appendChild(pill); h.appendChild(of); card.appendChild(h);
+    var tops = top2(p[2]); var best = p[2][tops[0]];
+    tops.forEach(function(k){
+      var T = TYPES[k], v = p[2][k];
+      var row = document.createElement('div'); row.className = 'res';
+      var sc = document.createElement('div'); sc.className = 'score'; sc.style.background = T.color; sc.textContent = v;
+      var body = document.createElement('div'); body.className = 'res-b';
+      var t = document.createElement('div'); t.className = 'res-t';
+      var nm = document.createElement('i'); nm.style.fontWeight = '700'; nm.textContent = T.name;
+      var rk = document.createElement('span'); rk.textContent = v === best ? 'Tertinggi' : 'Kedua';
+      t.appendChild(nm); t.appendChild(rk);
+      var mini = document.createElement('div'); mini.className = 'mini';
+      var f = document.createElement('div'); f.style.width = (v/20*100)+'%'; f.style.background = T.color;
+      mini.appendChild(f); body.appendChild(t); body.appendChild(mini);
+      row.appendChild(sc); row.appendChild(body); card.appendChild(row);
+    });
+    box.appendChild(card);
+  });
+}
+function setStatus(cls, msg){ var e=$('save-status'); e.className='status '+cls; e.textContent=msg; }
+function submit(){
+  if(st.saved){ setStatus('ok','Jawapan anda telah disimpan. Terima kasih!'); $('btn-retry').classList.add('hidden'); return; }
+  setStatus('wait','Menyimpan jawapan…'); $('btn-retry').classList.add('hidden');
+  var s = scores();
+  var body = {
+    full_name: st.name,
+    a_sanguine:s.a[0], a_choleric:s.a[1], a_melancholy:s.a[2], a_phlegmatic:s.a[3],
+    b_sanguine:s.b[0], b_choleric:s.b[1], b_melancholy:s.b[2], b_phlegmatic:s.b[3],
+    answers: st.picks.map(function(t,i){ return ROWS[i][t]; })
+  };
+  fetch(SUPABASE_URL + '/rest/v1/responses', {
+    method:'POST',
+    headers:{'apikey':SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+    body: JSON.stringify(body)
+  }).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    st.saved = true; save();
+    setStatus('ok','Jawapan anda telah disimpan. Terima kasih!');
+  }).catch(function(){
+    setStatus('bad','Jawapan belum berjaya dihantar. Semak sambungan internet dan cuba semula.');
+    $('btn-retry').classList.remove('hidden');
+  });
+}
+$('btn-retry').onclick = submit;
+$('btn-restart').onclick = function(){
+  if(!st.saved && !confirmLeave()) return;
+  var n = st.name; st = fresh(); st.name = n; save();
+  $('btn-start').textContent = 'Mula'; $('setuju').checked = false; show('s-start');
+};
+function confirmLeave(){ return window.confirm('Jawapan belum dihantar. Mula semula juga?'); }
+
+// Mula di skrin yang betul
+if(st.done){ renderRes(); show('s-res'); submit(); } else { show('s-start'); }
+})();
+</script>
+</body>
+</html>
