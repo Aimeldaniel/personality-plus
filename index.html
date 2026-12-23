@@ -134,12 +134,12 @@ input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
   <div class="hero">
     <div class="eyebrow">KEPUTUSAN ANDA</div>
     <h1>Profil <i>Temperament</i></h1>
-    <p id="res-name">Dua skor tertinggi bagi setiap bahagian.</p>
+    <p id="res-name">Dua temperament tertinggi anda.</p>
   </div>
   <div class="body">
     <div id="res-parts" style="display:flex;flex-direction:column;gap:16px"></div>
     <div id="save-status" class="status wait" role="status">Menyimpan jawapan…</div>
-    <p style="margin:0;font-size:13px;line-height:1.5;color:var(--muted)">Fasilitator akan menerangkan maksud setiap bahagian semasa sesi.</p>
+    <p style="margin:0;font-size:13px;line-height:1.5;color:var(--muted)">Fasilitator akan menerangkan maksud setiap temperament semasa sesi.</p>
   </div>
   <div class="foot">
     <button id="btn-retry" class="btn hidden">Cuba hantar semula</button>
@@ -359,13 +359,15 @@ function top2(arr){
 }
 function renderRes(){
   var s = scores();
-  $('res-name').textContent = st.name + ' · dua skor tertinggi bagi setiap bahagian.';
+  $('res-name').textContent = st.name + ' · dua temperament tertinggi anda.';
   var box = $('res-parts'); box.innerHTML = '';
-  [['Bahagian A','a',s.a],['Bahagian B','b',s.b]].forEach(function(p){
+  // Gabungan Bahagian A + B bagi setiap temperament (daripada 40)
+  var all = s.a.map(function(v, k){ return v + s.b[k]; });
+  [['Keputusan keseluruhan','a',all]].forEach(function(p){
     var card = document.createElement('div'); card.className = 'part';
     var h = document.createElement('div'); h.className = 'part-h';
     var pill = document.createElement('div'); pill.className = 'pill ' + p[1]; pill.textContent = p[0];
-    var of = document.createElement('span'); of.textContent = 'daripada 20';
+    var of = document.createElement('span'); of.textContent = 'daripada 40';
     h.appendChild(pill); h.appendChild(of); card.appendChild(h);
     var tops = top2(p[2]); var best = p[2][tops[0]];
     tops.forEach(function(k){
@@ -378,7 +380,7 @@ function renderRes(){
       var rk = document.createElement('span'); rk.textContent = v === best ? 'Tertinggi' : 'Kedua';
       t.appendChild(nm); t.appendChild(rk);
       var mini = document.createElement('div'); mini.className = 'mini';
-      var f = document.createElement('div'); f.style.width = (v/20*100)+'%'; f.style.background = T.color;
+      var f = document.createElement('div'); f.style.width = (v/40*100)+'%'; f.style.background = T.color;
       mini.appendChild(f); body.appendChild(t); body.appendChild(mini);
       row.appendChild(sc); row.appendChild(body); card.appendChild(row);
     });
