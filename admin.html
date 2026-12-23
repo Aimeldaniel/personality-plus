@@ -160,45 +160,45 @@ details summary{cursor:pointer;font-weight:600}
   <div class="stats">
     <div class="stat"><div class="k">Peserta telah menjawab</div><div class="v" id="st-total">0</div></div>
     <div class="stat"><div class="k">Hari ini</div><div class="v" id="st-today">0</div></div>
-    <div class="stat"><div class="k">Dominan Bahagian A</div><div class="v" id="st-a" style="font-size:20px;padding-top:8px">–</div></div>
-    <div class="stat"><div class="k">Dominan Bahagian B</div><div class="v" id="st-b" style="font-size:20px;padding-top:8px">–</div></div>
+    <div class="stat"><div class="k">Paling ramai: Tertinggi</div><div class="v" id="st-a" style="font-size:20px;padding-top:8px">–</div></div>
+    <div class="stat"><div class="k">Paling ramai: Kedua</div><div class="v" id="st-b" style="font-size:20px;padding-top:8px">–</div></div>
   </div>
 
   <section class="panel">
     <div class="panel-h">
       <div>
         <h2>Papan <i>Temperament</i></h2>
-        <p>Setiap peserta diletak di petak skor tertinggi Bahagian A dan Bahagian B. Klik gambar untuk skor penuh.</p>
+        <p>Skor Bahagian A dan B digabungkan. Setiap peserta diletak di petak <i>temperament</i> tertinggi (1) dan kedua (2). Klik gambar untuk skor penuh.</p>
       </div>
       <div class="seg" role="group" aria-label="Tapis papan">
         <button data-f="all" aria-pressed="true">Semua</button>
-        <button data-f="a" aria-pressed="false">Bahagian A</button>
-        <button data-f="b" aria-pressed="false">Bahagian B</button>
+        <button data-f="1" aria-pressed="false">Tertinggi</button>
+        <button data-f="2" aria-pressed="false">Kedua</button>
       </div>
     </div>
     <div id="board" class="board"></div>
     <div class="legend">
-      <span><span class="tag a">A</span> Skor tertinggi Bahagian A</span>
-      <span><span class="tag b">B</span> Skor tertinggi Bahagian B</span>
-      <span><span class="tag a">A=</span> Skor seri: peserta muncul di semua petak yang seri</span>
+      <span><span class="tag a">1</span> <i>Temperament</i> tertinggi</span>
+      <span><span class="tag b">2</span> <i>Temperament</i> kedua</span>
+      <span><span class="tag a">1=</span> Skor seri: peserta muncul di semua petak yang seri</span>
     </div>
   </section>
 
   <section class="panel">
-    <div class="panel-h"><div><h2>Taburan <i>Temperament</i></h2><p>Bilangan peserta mengikut skor tertinggi setiap bahagian.</p></div></div>
+    <div class="panel-h"><div><h2>Taburan <i>Temperament</i></h2><p>Bilangan peserta mengikut <i>temperament</i> tertinggi (1) dan kedua (2), skor gabungan A + B.</p></div></div>
     <div id="chart" class="chart"></div>
   </section>
 
   <section class="panel">
     <div class="panel-h">
-      <div><h2>Senarai peserta</h2><p>Skor daripada 20 bagi setiap bahagian. Klik baris untuk butiran.</p></div>
+      <div><h2>Senarai peserta</h2><p>Skor gabungan A + B, daripada 40. Klik baris untuk butiran.</p></div>
       <div class="tools"><input id="q" type="search" placeholder="Cari nama…" aria-label="Cari nama"></div>
     </div>
     <div class="tbl">
       <table>
         <thead>
-          <tr><th rowspan="2">Peserta</th><th rowspan="2">Masa</th><th colspan="4" class="grp">Bahagian A</th><th colspan="4" class="grp">Bahagian B</th><th rowspan="2">Tertinggi A</th><th rowspan="2">Tertinggi B</th></tr>
-          <tr><th>S</th><th>C</th><th>M</th><th>P</th><th>S</th><th>C</th><th>M</th><th>P</th></tr>
+          <tr><th rowspan="2">Peserta</th><th rowspan="2">Masa</th><th colspan="4" class="grp">Skor gabungan (daripada 40)</th><th rowspan="2">Tertinggi</th><th rowspan="2">Kedua</th></tr>
+          <tr><th>Sanguine</th><th>Choleric</th><th>Melancholy</th><th>Phlegmatic</th></tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
@@ -215,8 +215,8 @@ details summary{cursor:pointer;font-weight:600}
     <div>
       <h3 id="d-name"></h3>
       <div id="d-when" class="when"></div>
-      <h4>Bahagian A</h4><div id="d-a"></div>
-      <h4>Bahagian B</h4><div id="d-b"></div>
+      <h4>Skor gabungan A + B (daripada 40)</h4><div id="d-t"></div>
+      <details><summary>Pecahan Bahagian A dan B</summary><h4>Bahagian A</h4><div id="d-a"></div><h4>Bahagian B</h4><div id="d-b"></div></details>
       <details><summary>Lihat 40 jawapan</summary><div id="d-ans" class="ans"></div></details>
     </div>
   </div>
@@ -245,6 +245,15 @@ var data = [], urls = {}, filter = 'all', timer = null;
 function el(tag, cls, text){ var e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 function sc(r, p){ return T.map(function(t){ return r[p + '_' + t.k]; }); }
 function tops(arr){ var m = Math.max.apply(null, arr); return arr.map(function(v,i){ return v === m ? i : -1; }).filter(function(i){ return i >= 0; }); }
+function tot(r){ var a = sc(r,'a'), b = sc(r,'b'); return a.map(function(v,i){ return v + b[i]; }); }
+// Kedudukan gabungan A+B: r1 = skor tertinggi (semua yang seri), r2 = kedua (hanya jika r1 seorang)
+function rank(arr){
+  var r1 = tops(arr); if (r1.length > 1) return { r1: r1, r2: [] };
+  var rest = arr.map(function(v,i){ return i === r1[0] ? -1 : v; });
+  var m = Math.max.apply(null, rest);
+  return { r1: r1, r2: m > 0 ? rest.map(function(v,i){ return v === m ? i : -1; }).filter(function(i){ return i >= 0; }) : [] };
+}
+function top2(r){ var k = rank(tot(r)); return k.r1.concat(k.r2); }
 function fmt(d){ return new Date(d).toLocaleString('ms-MY', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}); }
 function initials(n){ return n.split(' ').filter(Boolean).slice(0,2).map(function(w){ return w[0]; }).join('').toUpperCase(); }
 
@@ -297,7 +306,7 @@ function render(){
   $('st-total').textContent = data.length;
   $('st-today').textContent = data.filter(function(r){ return new Date(r.created_at).toDateString() === today; }).length;
   var cntA = [0,0,0,0], cntB = [0,0,0,0];
-  data.forEach(function(r){ tops(sc(r,'a')).forEach(function(i){ cntA[i]++; }); tops(sc(r,'b')).forEach(function(i){ cntB[i]++; }); });
+  data.forEach(function(r){ var k = rank(tot(r)); k.r1.forEach(function(i){ cntA[i]++; }); k.r2.forEach(function(i){ cntB[i]++; }); });
   $('st-a').textContent = data.length ? T[cntA.indexOf(Math.max.apply(null,cntA))].name : '–';
   $('st-b').textContent = data.length ? T[cntB.indexOf(Math.max.apply(null,cntB))].name : '–';
   renderBoard(); renderChart(cntA, cntB); renderTable();
@@ -305,12 +314,12 @@ function render(){
 
 function face(r, part, tie){
   var b = el('button', 'face'); b.type = 'button';
-  b.setAttribute('aria-label', r.full_name + ', tertinggi Bahagian ' + part.toUpperCase());
+  b.setAttribute('aria-label', r.full_name + (part === '1' ? ', temperament tertinggi' : ', temperament kedua'));
   var ph = el('div', 'ph');
   if (r.photo_path && urls[r.photo_path]) ph.style.backgroundImage = 'url("' + urls[r.photo_path] + '")';
   else ph.textContent = initials(r.full_name);
   b.appendChild(ph);
-  b.appendChild(el('span', 'tag ' + part, part.toUpperCase() + (tie ? '=' : '')));
+  b.appendChild(el('span', 'tag ' + (part === '1' ? 'a' : 'b'), part + (tie ? '=' : '')));
   b.appendChild(el('span', 'nm', r.full_name));
   b.onclick = function(){ openDetail(r); };
   return b;
@@ -321,10 +330,10 @@ function renderBoard(){
     var t = T[ti], q = el('div', 'quad ' + t.q);
     var faces = el('div', 'faces'), n = 0;
     data.forEach(function(r){
-      ['a','b'].forEach(function(p){
-        if (filter !== 'all' && filter !== p) return;
-        var tp = tops(sc(r, p));
-        if (tp.indexOf(ti) >= 0){ faces.appendChild(face(r, p, tp.length > 1)); n++; }
+      var k = rank(tot(r));
+      [['1', k.r1], ['2', k.r2]].forEach(function(x){
+        if (filter !== 'all' && filter !== x[0]) return;
+        if (x[1].indexOf(ti) >= 0){ faces.appendChild(face(r, x[0], x[1].length > 1)); n++; }
       });
     });
     var h = el('div', 'q-head'); var nm = el('b'); var it = el('i', null, t.name); nm.appendChild(it);
@@ -349,7 +358,7 @@ function renderChart(a, b){
     var row = el('div', 'crow');
     var l = el('div', 'lbl'); l.appendChild(el('i', null, t.name)); row.appendChild(l);
     var bars = el('div', 'bars');
-    [['A', a[i], 1], ['B', b[i], .55]].forEach(function(x){
+    [['1', a[i], 1], ['2', b[i], .55]].forEach(function(x){
       var bar = el('div', 'bar');
       bar.appendChild(el('span', 't', x[0]));
       var tr = el('div', 'tr'), f = el('div', 'f');
@@ -372,29 +381,27 @@ function renderTable(){
     var nb = el('button', null, r.full_name); nb.type = 'button';
     who.appendChild(m); who.appendChild(nb); td.appendChild(who); tr.appendChild(td);
     tr.appendChild(el('td', null, fmt(r.created_at)));
-    ['a','b'].forEach(function(p){
-      var s = sc(r, p), mx = Math.max.apply(null, s);
-      s.forEach(function(v){ tr.appendChild(el('td', 'n' + (v === mx ? ' hi' : ''), v)); });
-    });
-    ['a','b'].forEach(function(p){
+    var s = tot(r), k = rank(s);
+    s.forEach(function(v, i){ tr.appendChild(el('td', 'n' + (k.r1.concat(k.r2).indexOf(i) >= 0 ? ' hi' : ''), v)); });
+    [k.r1, k.r2].forEach(function(list){
       var c = el('td');
-      tops(sc(r, p)).forEach(function(i){ var ch = el('span', 'chip', T[i].name.split(' ')[1]); ch.style.background = T[i].color; ch.style.marginRight = '4px'; c.appendChild(ch); });
+      list.forEach(function(i){ var ch = el('span', 'chip', T[i].name.split(' ')[1]); ch.style.background = T[i].color; ch.style.marginRight = '4px'; c.appendChild(ch); });
       tr.appendChild(c);
     });
     body.appendChild(tr);
   });
-  if (!body.children.length){ var e = el('tr'); var c = el('td', null, data.length ? 'Tiada nama sepadan.' : 'Belum ada jawapan.'); c.colSpan = 12; e.appendChild(c); body.appendChild(e); }
+  if (!body.children.length){ var e = el('tr'); var c = el('td', null, data.length ? 'Tiada nama sepadan.' : 'Belum ada jawapan.'); c.colSpan = 8; e.appendChild(c); body.appendChild(e); }
 }
 $('q').oninput = renderTable;
 
 // DETAIL
-function bars(box, s){
+function bars(box, s, max){
   box.innerHTML = '';
   var order = [0,1,2,3].sort(function(x,y){ return s[y] - s[x]; });
   order.forEach(function(i){
     var row = el('div', 'sbar');
     var l = el('span'); l.appendChild(el('i', null, T[i].name)); row.appendChild(l);
-    var tr = el('div', 'tr'), f = el('div', 'f'); f.style.width = (s[i] / 20 * 100) + '%'; f.style.background = T[i].color;
+    var tr = el('div', 'tr'), f = el('div', 'f'); f.style.width = (s[i] / (max || 20) * 100) + '%'; f.style.background = T[i].color;
     tr.appendChild(f); row.appendChild(tr); row.appendChild(el('b', null, s[i])); box.appendChild(row);
   });
 }
@@ -403,7 +410,7 @@ function openDetail(r){
   $('d-when').textContent = 'Dijawab ' + fmt(r.created_at);
   var p = $('d-photo');
   p.style.backgroundImage = (r.photo_path && urls[r.photo_path]) ? 'url("' + urls[r.photo_path] + '")' : 'none';
-  bars($('d-a'), sc(r,'a')); bars($('d-b'), sc(r,'b'));
+  bars($('d-t'), tot(r), 40); bars($('d-a'), sc(r,'a'), 20); bars($('d-b'), sc(r,'b'), 20);
   var ans = $('d-ans'); ans.innerHTML = '';
   (r.answers || []).forEach(function(w, i){ var d = el('div', null, (i+1) + '. '); d.appendChild(el('i', null, w)); ans.appendChild(d); });
   $('dlg').showModal();
@@ -471,9 +478,10 @@ $('btn-xlsx').onclick = function(){
     var o = { 'Nama': r.full_name, 'Masa': new Date(r.created_at).toLocaleString('ms-MY') };
     T.forEach(function(t,i){ o['A ' + t.name] = a[i]; });
     T.forEach(function(t,i){ o['B ' + t.name] = b[i]; });
-    o['Tertinggi A'] = tops(a).map(function(i){ return T[i].name; }).join(', ');
-    o['Tertinggi B'] = tops(b).map(function(i){ return T[i].name; }).join(', ');
     T.forEach(function(t,i){ o['Jumlah ' + t.name] = a[i] + b[i]; });
+    var k = rank(tot(r));
+    o['Tertinggi'] = k.r1.map(function(i){ return T[i].name; }).join(', ');
+    o['Kedua'] = k.r2.map(function(i){ return T[i].name; }).join(', ');
     (r.answers || []).forEach(function(w,i){ o['S' + (i+1)] = w; });
     return o;
   });
@@ -483,8 +491,8 @@ $('btn-xlsx').onclick = function(){
   XLSX.utils.book_append_sheet(wb, ws, 'Jawapan');
   var sum = T.map(function(t,i){
     return { 'Temperament': t.name,
-      'Tertinggi A (orang)': data.filter(function(r){ return tops(sc(r,'a')).indexOf(i) >= 0; }).length,
-      'Tertinggi B (orang)': data.filter(function(r){ return tops(sc(r,'b')).indexOf(i) >= 0; }).length };
+      'Tertinggi (orang)': data.filter(function(r){ return rank(tot(r)).r1.indexOf(i) >= 0; }).length,
+      'Kedua (orang)': data.filter(function(r){ return rank(tot(r)).r2.indexOf(i) >= 0; }).length };
   });
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sum), 'Ringkasan');
   XLSX.writeFile(wb, 'Personality-Plus-' + new Date().toISOString().slice(0,10) + '.xlsx');
