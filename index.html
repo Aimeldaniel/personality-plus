@@ -66,6 +66,14 @@ input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
 .status{font-size:13px;line-height:1.5;padding:12px 14px;border-radius:12px}
 .status.ok{background:#E2F0E8;color:#1F5A3C}.status.wait{background:#EEF0F4;color:#3A4459}.status.bad{background:#F8E1DB;color:#8A2E14}
 .hidden{display:none!important}
+.qlist{padding:8px 20px 16px;display:flex;flex-direction:column;gap:14px;flex:1}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.qcard small{font-size:13px;font-weight:700;color:var(--muted)}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qgrid .opt{min-height:52px;border-radius:12px;gap:8px;padding:8px 10px;min-width:0}
+.qgrid .opt .r{width:18px;height:18px}
+.qgrid .opt .r::after{width:8px;height:8px}
+.qgrid .opt i{font-size:14px;overflow-wrap:anywhere}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .photo-row{display:flex;align-items:center;gap:14px}
 .photo-prev{width:72px;height:90px;border-radius:12px;background:#E9EBF0 center/cover no-repeat;border:2px solid #fff;box-shadow:0 0 0 1px #C9CED8;display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -100,7 +108,7 @@ input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
     </div>
     <div class="card">
       <h2>Cara menjawab</h2>
-      <div class="step"><b class="n">1</b><div>Setiap skrin ada 4 perkataan. Pilih <b>satu</b> yang paling menggambarkan diri anda.</div></div>
+      <div class="step"><b class="n">1</b><div>Setiap halaman ada 5 soalan. Bagi setiap soalan, pilih <b>satu</b> daripada 4 perkataan yang paling menggambarkan diri anda.</div></div>
       <div class="step"><b class="n">2</b><div>Terdapat 2 bahagian: <b>Bahagian A</b> dan <b>Bahagian B</b>, 20 soalan setiap satu.</div></div>
       <div class="step"><b class="n">3</b><div>Jawab ikut naluri pertama. Tiada jawapan betul atau salah.</div></div>
     </div>
@@ -114,18 +122,17 @@ input[type=text]:focus{outline:2px solid var(--navy);outline-offset:1px}
 <section id="s-q" class="hidden" style="flex:1;display:flex;flex-direction:column">
   <div class="top">
     <div class="bar-row">
-      <button id="btn-back" class="icon-btn" aria-label="Soalan sebelumnya"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button id="btn-back" class="icon-btn" aria-label="Halaman sebelumnya"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B2A4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
       <div id="q-part" class="pill a">Bahagian A</div>
-      <div id="q-count" class="count">1/40</div>
+      <div id="q-count" class="count">1/8</div>
     </div>
     <div class="track"><div id="q-fill" class="fill" style="width:0"></div></div>
   </div>
   <div class="qhead">
-    <small id="q-num">Soalan 1</small>
-    <h1>Yang mana paling menggambarkan diri anda?</h1>
+    <h1>Pilih satu perkataan bagi setiap soalan.</h1>
   </div>
-  <div id="q-opts" class="opts" role="group" aria-label="Pilihan jawapan"></div>
-  <p class="hint" style="padding:0 20px 12px">Pilih satu sahaja. Ketik pilihan lain untuk tukar.</p>
+  <div id="q-list" class="qlist"></div>
+  <p id="q-done" class="hint" style="padding:0 20px 12px" role="status"></p>
   <div class="foot"><button id="btn-next" class="btn" disabled>Seterusnya</button></div>
 </section>
 
@@ -315,16 +322,34 @@ $('btn-start').onclick = function(){
   st.name = n; save(); renderQ(); show('s-q');
 };
 
-// SOALAN
+// SOALAN (5 soalan setiap halaman)
+var PER = 5, PAGES = 40 / PER;
+function page(){ return Math.floor(st.i / PER); }
+function answered(){
+  return st.picks.slice(page()*PER, page()*PER+PER).filter(function(p){ return p !== null; }).length;
+}
+function updateNext(){
+  var n = answered();
+  $('q-done').textContent = n + ' daripada ' + PER + ' dijawab';
+  $('btn-next').disabled = n < PER;
+}
 function renderQ(){
-  var i = st.i, partB = i >= 20;
+  var pg = page(), first = pg*PER, partB = first >= 20;
   $('q-part').textContent = partB ? 'Bahagian B' : 'Bahagian A';
   $('q-part').className = 'pill ' + (partB ? 'b' : 'a');
-  $('q-count').textContent = (i+1) + '/40';
-  $('q-num').textContent = 'Soalan ' + (i+1);
-  $('q-fill').style.width = ((i+1)/40*100) + '%';
-  $('btn-back').disabled = i === 0;
-  var box = $('q-opts'); box.innerHTML = '';
+  $('q-count').textContent = (pg+1) + '/' + PAGES;
+  $('q-fill').style.width = ((pg+1)/PAGES*100) + '%';
+  $('btn-back').disabled = pg === 0;
+  var list = $('q-list'); list.innerHTML = '';
+  for (var i = first; i < first+PER; i++) list.appendChild(card(i));
+  $('btn-next').textContent = pg === PAGES-1 ? 'Lihat keputusan' : 'Seterusnya';
+  updateNext();
+}
+function card(i){
+  var c = document.createElement('div'); c.className = 'qcard';
+  c.setAttribute('role','group'); c.setAttribute('aria-label','Soalan ' + (i+1));
+  var h = document.createElement('small'); h.textContent = 'Soalan ' + (i+1); c.appendChild(h);
+  var grid = document.createElement('div'); grid.className = 'qgrid';
   st.order[i].forEach(function(t){
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'opt';
@@ -332,18 +357,21 @@ function renderQ(){
     var r = document.createElement('span'); r.className = 'r'; r.setAttribute('aria-hidden','true');
     var w = document.createElement('i'); w.textContent = ROWS[i][t];
     b.appendChild(r); b.appendChild(w);
-    b.onclick = function(){ st.picks[i] = t; save(); renderQ(); };
-    box.appendChild(b);
+    b.onclick = function(){
+      st.picks[i] = t; save();
+      Array.prototype.forEach.call(grid.children, function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      updateNext();
+    };
+    grid.appendChild(b);
   });
-  $('btn-next').disabled = st.picks[i] === null;
-  $('btn-next').textContent = i === 39 ? 'Lihat keputusan' : 'Seterusnya';
+  c.appendChild(grid); return c;
 }
 $('btn-next').onclick = function(){
-  if(st.picks[st.i] === null) return;
-  if(st.i < 39){ st.i++; save(); renderQ(); window.scrollTo(0,0); }
+  if(answered() < PER) return;
+  if(page() < PAGES-1){ st.i = (page()+1)*PER; save(); renderQ(); window.scrollTo(0,0); }
   else { st.done = true; save(); renderRes(); show('s-res'); submit(); }
 };
-$('btn-back').onclick = function(){ if(st.i > 0){ st.i--; save(); renderQ(); } };
+$('btn-back').onclick = function(){ if(page() > 0){ st.i = (page()-1)*PER; save(); renderQ(); window.scrollTo(0,0); } };
 
 // KEPUTUSAN
 function scores(){
